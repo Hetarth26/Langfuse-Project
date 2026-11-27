@@ -22,6 +22,8 @@ On the same 17 items, both v3 runs gave identical answers, so the remaining fail
 
 Full item-by-item results: [`results/langfuse_eval_results.csv`](Langfuse-Project/langfuse_eval_results.csv)
 
+
+
 How it works
 Dataset (seed_dataset.py): 19 bug reports with expected severity, stored in Langfuse. Each item is tagged clear or borderline, and borderline items note why they're hard (e.g. security, performance, legal impact the prompt doesn't cover).
 Task (run_eval.py): sends each report to the model with a severity prompt.
