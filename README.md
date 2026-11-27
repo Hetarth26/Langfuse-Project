@@ -20,7 +20,7 @@ v3 rerun	17*	14	0.82	*2 errored items dropped silently; pipeline flaw found
 
 On the same 17 items, both v3 runs gave identical answers, so the remaining failures are consistent behaviour, not randomness.
 
-Full item-by-item results: [`results/langfuse_eval_results.csv`](Langfuse-Project/langfuse_eval_results.csv)
+Full item-by-item results: [`results/langfuse_eval_results.csv`](langfuse_eval_results.csv)
 
 
 
