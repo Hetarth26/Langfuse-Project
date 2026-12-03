@@ -53,6 +53,29 @@ This is the core of the project, and it mirrors how regression testing works in 
 
 The prompt rules came out of this loop. "Judge by business impact, not by which browser or device is affected" exists because browser-specific bugs were being under-rated even when they blocked payment.
 
+## Results
+
+All scores are accuracy on the full 19-item dataset unless noted.
+
+| Run | Accuracy | What changed |
+|---|---|---|
+| prompt-v2 | 73.7% (14/19) | Original short rules |
+| prompt-v3 | 78.9% (15/19) | Added business-impact rules ("judge by business impact, not by browser or device", payments, data exposure) above the old ones |
+| prompt-v4 | 70.6% (12/17, 2 items rate-limited) | Removed leftover old rules that contradicted the new ones. **Regression** |
+| prompt-v5 | **89.5% (17/19)** | Restored usability guidance under Medium, added wrong legal/pricing info under High |
+
+**What each step taught me:**
+
+- **v2 → v3:** v2 rated *"Checkout button hidden behind the cookie banner on mobile Safari"* as **Medium** because it looked like a browser-specific UI bug. The business-impact rules fixed it (now Critical), along with the Android 9 crash and the 8-second search case. But v3 also broke two cases v2 had right: the wrong refund limit in the T&Cs and the off-by-one badge count both dropped to Low. The net gain hid a regression.
+- **v3 → v4 (regression):** the v3 prompt still contained the old rules underneath the new ones, and they contradicted each other. Deleting them kept the payment and security cases correct, but also deleted the only guidance on usability problems. Two more Medium bugs (tooltip overlap, unreadable dark-mode text) dropped to **Low**, on top of the badge count and T&Cs cases already broken in v3. The full regression run caught it straight away.
+- **v4 → v5:** I added the usability guidance back as explicit rules. All four recovered, and the PDF-invoice case that v2 and v3 over-rated as Critical is now correctly High.
+
+**Remaining failures in v5.** Both are the model over-rating a failure that only affects some users:
+- *App crashes on launch on Android 9 only (~2% of users)*: expected High, got Critical (v3 got this right, so v5 regressed on it)
+- *Password reset emails not being sent*: expected High, got Critical (failed in every version, so it may be a label question rather than a model error)
+
+**Rate limiting skewed early results.** The Gemini free tier returned `429` errors when all items ran at once, and Langfuse silently left the failed items out of the score. The v4 score and one v3 re-run were based on 17 items, not 19. Adding a retry with back-off and running items one at a time (`max_concurrency=1`) fixed it. **Lesson: always check how many items were scored, not just the score.**
+
 ## Stack
 
 - **Langfuse.** Datasets, experiments, scoring and tracing
@@ -87,10 +110,13 @@ Open the **bug-severity** dataset in Langfuse to compare runs.
 
 - **Clear cases prove nothing on their own.** A classifier can score well on obvious bugs and still fail on the cases that matter. The borderline set is where the real testing happens.
 - **Tag *why* a case is hard.** Recording the reason with each borderline item turns a failure from "the model got it wrong" into a specific gap in the prompt to fix.
-- **Labels are a judgement too.** Some failures turned out to be debatable expected values, not model errors. Reviewing both sides is part of evaluating an LLM.
-- **Prompt changes need regression tests.** A rule that fixes one borderline case can break a clear one. Re-running the full dataset on every version is the only way to know.
+- **Labels are a judgement too.** The password-reset case failed in every version, which suggests the label is worth reviewing, not just the prompt.
+- **Prompt changes need regression tests.** Removing contradictory rules (v4) fixed one problem and silently created another. Only re-running the full dataset showed it.
+- **Don't add a rule for every failure.** Patching the prompt case by case overfits it to the dataset. Fix *patterns* (e.g. "over-rating failures that affect only some users"), and test against new cases the prompt wasn't tuned on.
 
 ## Next steps
+
+- Add one pattern-level rule for partial-impact failures (one OS version, some users locked out), then confirm it on a few **new** held-out bug reports, not just the existing 19
 
 - Switch to exact-match scoring (`output.strip().lower() == expected.lower()`) instead of substring matching, so a hedged answer like "High or Critical" can't pass by accident
 - Add an LLM-as-a-judge evaluator that scores the reasoning, not just the label
