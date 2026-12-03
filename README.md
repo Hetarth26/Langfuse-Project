@@ -76,6 +76,9 @@ All scores are accuracy on the full 19-item dataset unless noted.
 
 **Rate limiting skewed early results.** The Gemini free tier returned `429` errors when all items ran at once, and Langfuse silently left the failed items out of the score. The v4 score and one v3 re-run were based on 17 items, not 19. Adding a retry with back-off and running items one at a time (`max_concurrency=1`) fixed it. **Lesson: always check how many items were scored, not just the score.**
 
+<img width="1200" height="1200" alt="Langfuse_accuracy_by_prompt_version" src="https://github.com/user-attachments/assets/4ab2c882-df8e-4df1-bf5c-42ddc078e839" />
+
+
 ## Stack
 
 - **Langfuse.** Datasets, experiments, scoring and tracing
